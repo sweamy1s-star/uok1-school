@@ -24,7 +24,8 @@
     <nav>
       <a class="brand" href="/"><img src="/avatar.webp" alt="">uok1's school</a>
       {% if g.admin %}
-        <a href="/teacher" {% if not pdf %}aria-current="page"{% endif %}>Ученики</a>
+        <a href="/teacher" {% if not pdf and not bot %}aria-current="page"{% endif %}>Ученики</a>
+        <a href="/teacher/bot" {% if bot %}aria-current="page"{% endif %}>Бот ВК</a>
         <a href="/teacher/pdf" {% if pdf %}aria-current="page"{% endif %}>PDF для доски</a>
       {% elif g.student %}
         <a href="/profile">Мои уроки</a>
@@ -55,6 +56,36 @@
         </form>
         <p>Ученику нужен только личный ID. Не передавайте его другим людям.</p>
       </div>
+    {% elif bot %}
+      <section class="panel">
+        <div class="eyebrow">Уведомления преподавателя</div>
+        <h1>Бот ВК</h1>
+        <p>Бот берёт расписание из кабинета. В 08:00 МСК он пришлёт время, имя и номер ученика, тему урока, звонок и доску. При изменениях сегодняшнего расписания придёт обновление.</p>
+        {% if connected %}
+          <strong role="status">{{ status }}</strong>
+          <p>Напишите сообществу «сегодня» или «завтра». Уведомления работают, пока компьютер включён и подключён к интернету.</p>
+          <div class="row">
+            <a class="button" href="/teacher/bot">Обновить статус</a>
+            <form method="post" data-confirm="Удалить ключ с компьютера и остановить уведомления?">
+              {{ csrf() }}<button class="delete" name="action" value="disconnect">Отключить</button>
+            </form>
+          </div>
+        {% else %}
+          <ol>
+            <li>В сообществе ВК откройте «Управление → Дополнительно → Работа с API → Ключи доступа». Создайте ключ только с правом «Сообщения».</li>
+            <li>Отправьте этот код <a href="https://vk.ru/club244210744" target="_blank" rel="noopener">сообществу uok1's school</a> в личные сообщения со своей страницы. Он действует 15 минут и должен быть последним сообщением.
+              <label>Одноразовый код<input id="pairing" readonly value="{{ session.vk_challenge }}"></label>
+              <button type="button" class="pale" data-copy="pairing">Скопировать код</button>
+            </li>
+            <li>Вставьте ключ в поле ниже. Бот ответит в тот же диалог. Ключ хранится на этом компьютере.</li>
+          </ol>
+          <form method="post" autocomplete="off">
+            {{ csrf() }}
+            <label>Ключ сообщества ВК<input name="token" type="password" maxlength="1024" required autocomplete="off"></label>
+            <button>Подключить и проверить</button>
+          </form>
+        {% endif %}
+      </section>
     {% elif pdf %}
       <section class="panel">
         <div class="eyebrow">Инструменты преподавателя</div>
@@ -129,8 +160,6 @@
                   <a class="button" target="_blank" rel="noopener" href="{{ video }}{{ entry.room }}">Звонок ↗</a>
                   {% if entry.board %}<a class="button pale" target="_blank" rel="noopener" href="{{ board }}{{ entry.board }}">Доска ↗</a>{% endif %}
                   {% if g.admin %}
-                    <textarea hidden readonly id="vk-{{ entry.id }}">{{ vk_command(person, entry) }}</textarea>
-                    <button class="pale" data-copy="vk-{{ entry.id }}">Для ВК</button>
                     {{ remove("lessons", entry.id) }}
                   {% endif %}
                 </div>

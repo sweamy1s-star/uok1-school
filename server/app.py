@@ -2,6 +2,7 @@
 import getpass
 import hashlib
 import io
+import json
 import os
 import re
 import secrets
@@ -10,12 +11,14 @@ import sys
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
-from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
                    request, send_file, send_from_directory, session, url_for)
 from werkzeug.security import check_password_hash, generate_password_hash
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bot import school as vk_bot
 
 SITE = Path(__file__).resolve().parents[1] / "site"
 DATA = Path(os.environ.get("SCHOOL_DATA", Path.home() / ".local/share/uok1-school/portal"))
@@ -210,6 +213,44 @@ def pdf():
     return render_template("profile.html", pdf=True)
 
 
+@app.route("/teacher/bot", methods=["GET", "POST"])
+def bot_settings():
+    teacher()
+    now = int(time.time())
+    if request.method == "POST":
+        if request.form.get("action") == "disconnect":
+            vk_bot.CONFIG.unlink(missing_ok=True)
+            vk_bot.STATUS.unlink(missing_ok=True)
+            session.pop("vk_challenge", None)
+            flash("Подключение отключено. Для отзыва ключа удалите его в настройках ВК.")
+            return redirect("/teacher/bot")
+        challenge = session.get("vk_challenge", "")
+        if not challenge or now >= session.get("vk_expires", 0):
+            flash("Срок действия кода истёк. Отправьте новый код.")
+        elif vk_bot.CONFIG.exists():
+            flash("Сначала отключите прежнее подключение.")
+        else:
+            try:
+                vk_bot.pair(field("token", 1024), challenge)
+            except (json.JSONDecodeError, OSError, sqlite3.Error):
+                flash("Не удалось подключиться к ВК. Проверьте сеть и повторите.")
+            except (ValueError, RuntimeError) as error:
+                flash(str(error))
+            else:
+                session.pop("vk_challenge", None)
+                flash("Проверочное сообщение отправлено. Дождитесь его в ВК.")
+        return redirect("/teacher/bot")
+    connected = vk_bot.CONFIG.exists()
+    status = "Ключ сохранён. Ожидаем ответ службы."
+    if connected and vk_bot.STATUS.is_file():
+        health = json.loads(vk_bot.STATUS.read_text())
+        status = health["message"] if now-health["at"] < 150 else "Служба не отвечает. Проверьте запуск бота."
+    if not connected and (not session.get("vk_challenge") or now >= session.get("vk_expires", 0)):
+        session["vk_challenge"] = "старт " + secrets.token_hex(8)
+        session["vk_expires"] = now + 900
+    return render_template("profile.html", bot=True, connected=connected, status=status)
+
+
 @app.get("/teacher/converter")
 def converter():
     teacher()
@@ -248,14 +289,7 @@ def student(sid):
     files = g.db.execute("SELECT id,kind,name FROM files WHERE student=? ORDER BY id DESC", (sid,))
     return render_template("profile.html", person=person, monday=monday, sunday=end-timedelta(days=1),
                            offset=offset, lessons=lessons, files=files.fetchall(), kinds=KINDS,
-                           video=VIDEO, board=BOARD, vk_command=vk_command)
-
-
-def vk_command(person, lesson):
-    params = {"room": lesson["room"]}
-    if lesson["board"]:
-        params["board"] = lesson["board"]
-    return f"урок {lesson['start']} | {person['name']} | S{person['id']:04d} | #{urlencode(params)}"
+                           video=VIDEO, board=BOARD)
 
 
 @app.post("/students/<int:sid>/lesson")
