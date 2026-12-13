@@ -24,8 +24,8 @@
     <nav>
       <a class="brand" href="/"><img src="/avatar.webp" alt="">uok1's school</a>
       {% if g.admin %}
-        <a href="/teacher">Ученики</a>
-        <a href="/teacher/pdf">PDF для доски</a>
+        <a href="/teacher" {% if not pdf %}aria-current="page"{% endif %}>Ученики</a>
+        <a href="/teacher/pdf" {% if pdf %}aria-current="page"{% endif %}>PDF для доски</a>
       {% elif g.student %}
         <a href="/profile">Мои уроки</a>
       {% endif %}
@@ -37,7 +37,7 @@
   <main>
     {% for note in get_flashed_messages() %}<p role="alert" class="notice">{{ note }}</p>{% endfor %}
     {% if login %}
-      <div class="panel">
+      <div class="panel login-panel">
         <div class="eyebrow">Личный кабинет</div>
         <h1>Вход в школу</h1>
         <form method="post">
@@ -92,7 +92,7 @@
           <h2>Ученики · {{ students|length }}</h2>
           <label>Поиск по имени или номеру<input id="filter" type="search"></label>
           {% for item in students %}
-            <a class="person" href="/students/{{ item.id }}">{{ item.name }} · S{{ "%04d"|format(item.id) }} <b>→</b></a>
+            <a class="person" href="/students/{{ item.id }}"><span>{{ item.name }}</span><small>S{{ "%04d"|format(item.id) }}</small><b aria-hidden="true">→</b></a>
           {% else %}
             <p>Добавьте первого ученика, чтобы назначить занятие.</p>
           {% endfor %}
@@ -102,11 +102,16 @@
       <div class="row">
         <h1>{{ person.name }}</h1>
         {% if g.admin %}
-          <span>№ S{{ "%04d"|format(person.id) }}</span>
+          <span class="profile-number">№ S{{ "%04d"|format(person.id) }}</span>
           <form method="post" action="/teacher/students/{{ person.id }}/rotate" data-confirm="Старый ID и все сеансы ученика перестанут работать. Продолжить?">
             {{ csrf() }}<button class="pale">Заменить ID</button>
           </form>
         {% endif %}
+      </div>
+      <div class="portal-shortcuts">
+        <a href="#calendar">Расписание</a>
+        <a href="#work">Материалы</a>
+        <a href="#conversation">Чат</a>
       </div>
       <div class="columns portal">
         <div>

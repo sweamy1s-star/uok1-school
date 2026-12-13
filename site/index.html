@@ -13,9 +13,12 @@
   <header>
     <nav>
       <a class="brand" href="#home"><img src="./avatar.webp" alt="">uok1's school</a>
-      <a href="#home">Главная</a>
+      <a class="server-only" href="#create">Новый урок</a>
       <a href="#admin">Архив</a>
-      <a class="cabinet" href="#profile" data-profile>Кабинет</a>
+      <a class="cabinet" href="#profile" data-profile>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 7.5 0 0 1 15 0"/></svg>
+        Кабинет
+      </a>
     </nav>
   </header>
   <noscript>Для работы сайта включите JavaScript.</noscript>
@@ -24,20 +27,15 @@
       <div class="hero">
         <div>
           <div class="eyebrow">Онлайн-класс</div>
-          <h1>Математика<br>вместе<span>.</span></h1>
-          <p>Видеозвонок и общая доска для решений — по одной ссылке.</p>
+          <h1>Математика<br><span>вместе.</span></h1>
+          <p>Видеозвонок и общая доска для решений по&nbsp;одной ссылке.</p>
           <div class="row">
-            <a class="button white" href="#profile" data-profile>Войти по ID <b>↗</b></a>
-            <a class="button glass" href="#join">Войти по ссылке</a>
+            <a class="button server-only" href="#profile" data-profile>Войти по ID <span aria-hidden="true">→</span></a>
+            <a class="button join-action" href="#join">Войти по ссылке <span aria-hidden="true">→</span></a>
+            <a class="button pale demo-only" href="#create">Создать урок</a>
           </div>
         </div>
-        <img src="./notebook.svg" alt="">
-      </div>
-      <h2>Рабочий стол</h2>
-      <div class="cards">
-        <a href="#profile" data-profile><i>▤</i><strong>Мои уроки</strong>Расписание, задания и чат</a>
-        <a href="#join"><i>↗</i><strong>По приглашению</strong>Открыть звонок и доску урока</a>
-        <a href="#create"><i>＋</i><strong>Быстрый урок</strong>Подготовить звонок и доску</a>
+        <img src="./notebook.svg" alt="" width="520" height="420">
       </div>
     </section>
 
@@ -51,10 +49,11 @@
         </label>
         <button>Создать приглашение →</button>
       </form>
-      <p>Для занятий по расписанию откройте <a href="#profile" data-profile>кабинет преподавателя</a>.</p>
+      <p class="server-only">Для занятий по расписанию откройте <a href="#profile" data-profile>кабинет преподавателя</a>.</p>
     </section>
 
     <section id="join" class="panel" hidden>
+      <div class="eyebrow">Приглашение</div>
       <h1>Войти на урок</h1>
       <form id="join-form">
         <label>Ссылка от преподавателя<input name="invitation" required type="url" placeholder="https://…/#room=…"></label>
