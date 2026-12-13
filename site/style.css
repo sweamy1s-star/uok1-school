@@ -1,0 +1,95 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.55;
+  color: #172343;
+  background: #f3f5fa;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 5vw, 3rem);
+}
+
+.brand {
+  color: #4a6090;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: clamp(2rem, 7vw, 3.4rem);
+  letter-spacing: -.04em;
+  line-height: 1.1;
+}
+
+h1, h2 {
+  margin: 0;
+}
+
+section {
+  margin-top: 1.25rem;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid #d5deef;
+  border-radius: 1rem;
+  background: white;
+}
+
+a {
+  color: #214da0;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: .65rem;
+  margin: .4rem 0 .75rem;
+  border: 1px solid #7887a5;
+  border-radius: .45rem;
+  font: inherit;
+}
+
+button, .button {
+  display: inline-block;
+  padding: .65rem .95rem;
+  border: 1px solid transparent;
+  border-radius: .55rem;
+  background: #214da0;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.secondary {
+  background: #eaf0fd;
+  color: #214da0;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  margin-top: 1rem;
+}
+
+#invite {
+  margin-top: 1.25rem;
+}
+
+#error {
+  color: #952621;
+}
+
+[hidden] {
+  display: none !important;
+}

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Онлайн-урок · uok1's school</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./lesson.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="brand">uok1's school</p>
+      <h1>Онлайн-урок</h1>
+      <p>Видеосвязь и общая доска для занятий по математике.</p>
+    </header>
+
+    <noscript>Для работы страницы урока включите JavaScript.</noscript>
+    <p id="error" role="alert" hidden></p>
+
+    <section id="setup" aria-labelledby="setup-title" hidden>
+      <h2 id="setup-title">Подготовить урок</h2>
+      <form id="lesson-form">
+        <p>Если нужна общая доска, <a href="https://excalidraw.com/" target="_blank" rel="noopener noreferrer">откройте Excalidraw в новой вкладке</a>, запустите совместную сессию (Live collaboration) и вставьте ссылку ниже.</p>
+        <label for="board-input">Ссылка на общую доску (необязательно)</label>
+        <input id="board-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://excalidraw.com/#room=…">
+        <button type="submit">Подготовить ссылку на урок</button>
+      </form>
+
+      <div id="invite" hidden>
+        <label for="invite-link">Ссылка для ученика</label>
+        <input id="invite-link" type="text" readonly>
+        <button type="button" id="copy-invite">Скопировать ссылку</button>
+        <p id="copy-status" role="status"></p>
+      </div>
+    </section>
+
+    <section id="lesson" aria-labelledby="lesson-title" hidden>
+      <h2 id="lesson-title">Войти на урок</h2>
+      <div class="links">
+        <a id="call-link" class="button" target="_blank" rel="noopener noreferrer">Открыть видеозвонок</a>
+        <a id="board-link" class="button secondary" target="_blank" rel="noopener noreferrer" hidden>Открыть общую доску</a>
+      </div>
+      <p>Видеозвонок откроется в Jitsi Meet. Преподаватель входит первым и авторизуется; ученик подключается после него. Для показа PDF воспользуйтесь демонстрацией экрана в Jitsi.</p>
+    </section>
+  </main>
+</body>
+</html>
