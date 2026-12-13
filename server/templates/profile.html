@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кабинет · uok1's school</title>
+  <link rel="icon" href="/avatar.webp">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/profile.css">
+  <script defer src="/profile.js"></script>
+</head>
+{% macro csrf() -%}
+  <input type="hidden" name="csrf" value="{{ session.csrf }}">
+{%- endmacro %}
+{% macro remove(kind, id) -%}
+  {% if g.admin %}
+    <form method="post" action="/students/{{ person.id }}/remove/{{ kind }}/{{ id }}" data-confirm="Удалить эту запись?">
+      {{ csrf() }}<button class="delete">Удалить</button>
+    </form>
+  {% endif %}
+{%- endmacro %}
+<body>
+  <header>
+    <nav>
+      <a class="brand" href="/"><img src="/avatar.webp" alt="">uok1's school</a>
+      {% if g.admin %}
+        <a href="/teacher">Ученики</a>
+        <a href="/teacher/pdf">PDF для доски</a>
+      {% elif g.student %}
+        <a href="/profile">Мои уроки</a>
+      {% endif %}
+      {% if not login %}
+        <form action="/logout" method="post">{{ csrf() }}<button class="pale">Выйти</button></form>
+      {% endif %}
+    </nav>
+  </header>
+  <main>
+    {% for note in get_flashed_messages() %}<p role="alert" class="notice">{{ note }}</p>{% endfor %}
+    {% if login %}
+      <div class="panel">
+        <div class="eyebrow">Личный кабинет</div>
+        <h1>Вход в школу</h1>
+        <form method="post">
+          {{ csrf() }}
+          <label>Мой профиль
+            <select name="role" id="role">
+              <option value="student">Ученик</option>
+              <option value="teacher">Преподаватель</option>
+            </select>
+          </label>
+          <label><span id="credential-title">Личный ID от преподавателя</span>
+            <input name="credential" type="password" maxlength="256" autocomplete="current-password" required>
+          </label>
+          <button>Войти →</button>
+        </form>
+        <p>Ученику нужен только личный ID. Не передавайте его другим людям.</p>
+      </div>
+    {% elif pdf %}
+      <section class="panel">
+        <div class="eyebrow">Инструменты преподавателя</div>
+        <h1>Из PDF на доску</h1>
+        <p>Конвертер для Linux создаст отдельные PNG и файл с закреплёнными страницами Excalidraw на вашем компьютере.</p>
+        <a class="button" href="/teacher/converter" download>Скачать программу ↓</a>
+        <ol>
+          <li>Установите зависимости: <code>sudo apt install python3 poppler-utils zenity</code></li>
+          <li>В папке с программой выполните <code>python3 pdf_to_board.py</code> и выберите PDF.</li>
+          <li>Из папки «имя-доска» перетащите файл .excalidraw на <a href="https://excalidraw.com/" target="_blank" rel="noopener">пустую доску</a>. Импорт заменяет содержимое.</li>
+        </ol>
+      </section>
+    {% elif issued %}
+      <section class="panel">
+        <div class="eyebrow">Доступ к профилю</div>
+        <h1>{{ person.name }}</h1>
+        <p>Передайте ID ученику лично. Он показывается один раз. При потере можно выпустить новый.</p>
+        <label>Личный ID<input id="access" readonly value="{{ issued }}"></label>
+        <div class="row">
+          <button data-copy="access">Скопировать ID</button>
+          <a class="button pale" href="/students/{{ person.id }}">Открыть профиль →</a>
+        </div>
+      </section>
+    {% elif students is defined %}
+      <div class="eyebrow">Преподаватель</div>
+      <h1>Мои ученики</h1>
+      <div class="columns">
+        <form class="panel" method="post" action="/teacher/students">
+          {{ csrf() }}
+          <h2>Новый ученик</h2>
+          <label>Имя<input name="name" maxlength="64" required pattern="[^|]+" autocomplete="off"></label>
+          <button>Создать профиль и ID</button>
+        </form>
+        <section class="panel">
+          <h2>Ученики · {{ students|length }}</h2>
+          <label>Поиск по имени или номеру<input id="filter" type="search"></label>
+          {% for item in students %}
+            <a class="person" href="/students/{{ item.id }}">{{ item.name }} · S{{ "%04d"|format(item.id) }} <b>→</b></a>
+          {% else %}
+            <p>Добавьте первого ученика, чтобы назначить занятие.</p>
+          {% endfor %}
+        </section>
+      </div>
+    {% else %}
+      <div class="row">
+        <h1>{{ person.name }}</h1>
+        {% if g.admin %}
+          <span>№ S{{ "%04d"|format(person.id) }}</span>
+          <form method="post" action="/teacher/students/{{ person.id }}/rotate" data-confirm="Старый ID и все сеансы ученика перестанут работать. Продолжить?">
+            {{ csrf() }}<button class="pale">Заменить ID</button>
+          </form>
+        {% endif %}
+      </div>
+      <div class="columns portal">
+        <div>
+          <section class="panel" id="calendar">
+            <div class="eyebrow">{{ "Эта неделя" if offset == 0 else "Расписание" }} · МСК</div>
+            <h2>{{ monday.strftime('%d.%m') }} — {{ sunday.strftime('%d.%m.%Y') }}</h2>
+            <div class="row week">
+              <a href="?week={{ offset-1 }}">← Назад</a><a href="?week=0">Сегодня</a><a href="?week={{ offset+1 }}">Далее →</a>
+            </div>
+            {% for entry in lessons %}
+              <article>
+                <strong>{{ entry.subject }}</strong>
+                <p>{{ entry.start[8:10] }}.{{ entry.start[5:7] }} в {{ entry.start[11:] }}</p>
+                <div class="row">
+                  <a class="button" target="_blank" rel="noopener" href="{{ video }}{{ entry.room }}">Звонок ↗</a>
+                  {% if entry.board %}<a class="button pale" target="_blank" rel="noopener" href="{{ board }}{{ entry.board }}">Доска ↗</a>{% endif %}
+                  {% if g.admin %}
+                    <textarea hidden readonly id="vk-{{ entry.id }}">{{ vk_command(person, entry) }}</textarea>
+                    <button class="pale" data-copy="vk-{{ entry.id }}">Для ВК</button>
+                    {{ remove("lessons", entry.id) }}
+                  {% endif %}
+                </div>
+              </article>
+            {% else %}
+              <p>На эту неделю занятий пока нет.</p>
+            {% endfor %}
+            {% if g.admin %}
+              <details>
+                <summary>＋ Назначить урок</summary>
+                <form method="post" action="/students/{{ person.id }}/lesson">
+                  {{ csrf() }}
+                  <label>Тема<input name="subject" required maxlength="100" placeholder="Квадратные уравнения"></label>
+                  <label>Дата и время · МСК<input name="start" type="datetime-local" required></label>
+                  <label>Доска Excalidraw<input name="board" type="url" placeholder="https://excalidraw.com/#room=…"></label>
+                  <label>Звонок Jitsi<input name="room" type="url" placeholder="Создать автоматически"></label>
+                  <button>Сохранить занятие</button>
+                </form>
+              </details>
+            {% endif %}
+          </section>
+          <section class="panel" id="work">
+            <h2>Материалы</h2>
+            {% if g.admin %}
+              <form method="post" enctype="multipart/form-data" action="/students/{{ person.id }}/files">
+                {{ csrf() }}
+                <label>Раздел<select name="kind">{% for kind in kinds %}<option>{{ kind }}</option>{% endfor %}</select></label>
+                <label>Файл до 16 МБ<input name="file" type="file" required accept=".pdf,.png,.jpeg,.jpg,.docx,.excalidraw"></label>
+                <button>Загрузить</button>
+              </form>
+            {% endif %}
+            {% for kind in kinds %}
+              <h3>{{ kind }}</h3>
+              {% for file in files if file.kind == kind %}
+                <div class="row doc">
+                  <a href="/students/{{ person.id }}/files/{{ file.id }}" download>{{ file.name }} ↓</a>
+                  {{ remove("files", file.id) }}
+                </div>
+              {% else %}<p>Файлов ещё нет.</p>{% endfor %}
+            {% endfor %}
+          </section>
+        </div>
+        <section class="panel" id="conversation">
+          <h2>Личный чат</h2>
+          <div id="messages" role="log" aria-live="polite"></div>
+          <p role="status" id="chat-status"></p>
+          <form id="chat" method="post" action="/students/{{ person.id }}/chat" data-role="{{ session.role }}">
+            {{ csrf() }}
+            <label>Сообщение<textarea name="text" required maxlength="2000" placeholder="Напишите сообщение…"></textarea></label>
+            <button>Отправить</button>
+          </form>
+        </section>
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>

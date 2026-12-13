@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.sqlite*
+*.db
+*.env
+teacher-password.txt
+vk.json

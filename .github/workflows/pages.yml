@@ -23,9 +23,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/configure-pages@v5
+      - name: Package public assets only
+        run: |
+          mkdir public
+          cp site/{index.html,lesson.js,vault.js,style.css,notebook.svg,avatar.webp} public/
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: ./site
+          path: ./public
 
   deploy:
     needs: package

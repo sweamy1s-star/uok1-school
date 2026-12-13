@@ -8,6 +8,10 @@ const validRoom = room => /^[a-zA-Z0-9_-]{1,160}$/.test(room);
 const validBoard = board => !board || /^[a-zA-Z0-9_-]+,[a-zA-Z0-9_-]+$/.test(board);
 const normalize = code => code.trim().toLowerCase();
 let vault, editing, pendingRestore;
+const server = document.body.dataset.portal === "enabled";
+if (server) {
+  for (const link of document.querySelectorAll("[data-profile]")) link.href = "/profile";
+}
 
 function message(text = "") {
   $("error").textContent = text;
@@ -63,7 +67,12 @@ function parseInvite(hash) {
 function route() {
   message();
   let page = location.hash.slice(1) || "home";
-  if (!["home", "admin", "create", "join", "materials"].includes(page)) {
+  if (page === "materials") page = "profile";
+  if (page === "profile" && server) {
+    location.replace("/profile");
+    return;
+  }
+  if (!["home", "admin", "create", "join", "profile"].includes(page)) {
     try {
       const record = parseInvite(location.hash);
       page = "lesson";
@@ -111,11 +120,12 @@ function renderAdmin() {
   $("gate").hidden = !!vault;
   if (vault) return renderRecords();
   const creating = !pendingRestore && snapshot() === null;
+  $("login").hidden = creating;
   $("gate-info").textContent = pendingRestore
     ? "Введите пароль от копии. Восстановление заменит текущий список уроков."
     : creating
-      ? "Создайте локальный кабинет. Пароль от 10 символов шифрует ссылки на этом устройстве. Восстановить забытый пароль нельзя."
-      : "Введите пароль от локального кабинета в этом браузере.";
+      ? "В этом браузере нет сохранённых уроков. Если у вас есть копия из старой версии, загрузите её ниже."
+      : "Введите пароль от локального архива в этом браузере.";
   $("login").reset();
   $("repeat").hidden = !creating;
   $("login").elements.repeat.required = creating;
@@ -145,7 +155,7 @@ function clearCommand() {
 
 async function copyCommand(item) {
   const {student, studentId, date, time} = item.schedule;
-  const command = `урок ${date} ${time} | ${student} | ${studentId} | ${invitation(item)}`;
+  const command = `урок ${date} ${time} | ${student} | ${studentId} | ${new URL(invitation(item)).hash}`;
   clearCommand();
   try {
     await navigator.clipboard.writeText(command);
@@ -163,7 +173,7 @@ on("login", "submit", async () => {
   const form = $("login");
   const password = form.elements.password.value;
   const source = pendingRestore ?? snapshot();
-  if (source === null && password !== form.elements.repeat.value) throw Error("Пароли не совпадают.");
+  if (source === null) throw Error("Сначала выберите копию архива.");
   const opened = await openVault(password, source, validRecord);
   if (pendingRestore && snapshot() && !confirm("Заменить текущие уроки данными из копии?")) return;
   if (pendingRestore || source === null) await opened.save(opened.records);

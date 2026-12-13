@@ -21,16 +21,15 @@ from zoneinfo import ZoneInfo
 HOME = Path.home() / ".local/share/uok1-school"
 MOSCOW = ZoneInfo("Europe/Moscow")
 HELP = ("сегодня · завтра\n"
-        "урок ГГГГ-ММ-ДД ЧЧ:ММ | Имя | ID ученика | ссылка на урок\n"
+        "урок ГГГГ-ММ-ДД ЧЧ:ММ | Имя | Номер ученика | #room=…&board=…\n"
         "удалить ГГГГ-ММ-ДД ЧЧ:ММ | ID ученика\nВремя московское.")
 
 
 def links(url):
     parts = urlsplit(url)
-    if (parts.scheme, parts.netloc, parts.path) != (
-            "https", "sweamy1s-star.github.io", "/uok1-school/"):
+    if not url.startswith("#") and parts.scheme != "https":
         raise ValueError
-    params = parse_qs(parts.fragment, strict_parsing=True)
+    params = parse_qs(parts.fragment.replace("&amp;", "&"), strict_parsing=True)
     room = params.get("room", [""])[0]
     board = params.get("board", [""])[0]
     if not re.fullmatch(r"[a-zA-Z0-9_-]{1,160}", room):

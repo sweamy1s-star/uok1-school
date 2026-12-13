@@ -16,8 +16,8 @@ nav a, .cards a, .button { text-decoration: none }
 nav a { color: #635b77 }
 nav a:hover, nav a[aria-current], a { color: var(--purple) }
 .brand { margin-right: auto; font-size: 22px; font-weight: 800; letter-spacing: -.8px; color: #251942 }
-.brand span, i { display: grid; place-items: center; border-radius: 13px; font: bold 24px/1 system-ui }
-.brand span { background: var(--purple); color: white; width: 40px; height: 40px }
+i { display: grid; place-items: center; border-radius: 13px; font: bold 24px/1 system-ui }
+.brand img { width: 48px; height: 48px; border-radius: 50% }
 .cabinet, .pale { color: var(--purple); background: #efeaff }
 .cabinet { padding: 9px 20px; border-radius: 12px }
 main { padding: clamp(24px, 4vw, 54px) 0 70px }

@@ -5,16 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <title>uok1's school · Математика онлайн</title>
+  <link rel="icon" href="./avatar.webp">
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./lesson.js"></script>
 </head>
 <body>
   <header>
     <nav>
-      <a class="brand" href="#home"><span>∑</span>uok1's school</a>
+      <a class="brand" href="#home"><img src="./avatar.webp" alt="">uok1's school</a>
       <a href="#home">Главная</a>
-      <a href="#materials">Материалы</a>
-      <a class="cabinet" href="#admin">Кабинет</a>
+      <a href="#admin">Архив</a>
+      <a class="cabinet" href="#profile" data-profile>Кабинет</a>
     </nav>
   </header>
   <noscript>Для работы сайта включите JavaScript.</noscript>
@@ -26,7 +27,7 @@
           <h1>Математика<br>вместе<span>.</span></h1>
           <p>Видеозвонок и общая доска для решений — по одной ссылке.</p>
           <div class="row">
-            <a class="button white" href="#create">Создать урок <b>↗</b></a>
+            <a class="button white" href="#profile" data-profile>Войти по ID <b>↗</b></a>
             <a class="button glass" href="#join">Войти по ссылке</a>
           </div>
         </div>
@@ -34,9 +35,9 @@
       </div>
       <h2>Рабочий стол</h2>
       <div class="cards">
-        <a href="#admin"><i>▤</i><strong>Мои уроки</strong>Найти доску и звонок по ID</a>
-        <a href="https://excalidraw.com/" target="_blank" rel="noopener"><i>✎</i><strong>Открыть доску</strong>Перейти в Excalidraw</a>
-        <a href="#materials"><i>⇩</i><strong>PDF для доски</strong>Подготовить листы для решения</a>
+        <a href="#profile" data-profile><i>▤</i><strong>Мои уроки</strong>Расписание, задания и чат</a>
+        <a href="#join"><i>↗</i><strong>По приглашению</strong>Открыть звонок и доску урока</a>
+        <a href="#create"><i>＋</i><strong>Быстрый урок</strong>Подготовить звонок и доску</a>
       </div>
     </section>
 
@@ -50,7 +51,7 @@
         </label>
         <button>Создать приглашение →</button>
       </form>
-      <p>Чтобы сохранить урок по ID, используйте <a href="#admin">кабинет преподавателя</a>.</p>
+      <p>Для занятий по расписанию откройте <a href="#profile" data-profile>кабинет преподавателя</a>.</p>
     </section>
 
     <section id="join" class="panel" hidden>
@@ -75,23 +76,16 @@
       <p role="status" id="copied"></p>
     </section>
 
-    <section id="materials" class="panel" hidden>
-      <div class="eyebrow">Материалы</div>
-      <h1>Из PDF на доску</h1>
-      <p>Программа для Linux сохранит каждую страницу как PNG и соберёт их в одну доску с закреплёнными листами. Документ обрабатывается на компьютере.</p>
-      <a class="button" href="./pdf_to_board.py" download>Скачать программу ↓</a>
-      <ol>
-        <li>В папке с программой откройте терминал. Установите зависимости, если их ещё нет: <code>sudo apt install python3 poppler-utils zenity</code></li>
-        <li>Запустите <code>python3 pdf_to_board.py</code> и выберите PDF. Рядом с ним появится папка «имя-доска».</li>
-        <li>Перетащите файл <b>.excalidraw</b> на <a href="https://excalidraw.com/" target="_blank" rel="noopener">пустую доску</a>. Импорт заменяет содержимое, поэтому сначала сохраните предыдущий урок.</li>
-        <li>Запустите онлайн-взаимодействие и сохраните ссылку в <a href="#admin">кабинете</a>. В Jitsi можно показать PDF через демонстрацию экрана.</li>
-      </ol>
+    <section id="profile" class="panel" hidden>
+      <h1>Личный кабинет</h1>
+      <p>Эта версия работает без сервера. Для входа по ID, расписания и чата откройте серверную версию школы у преподавателя.</p>
+      <a class="button" href="#join">Войти на урок по приглашению</a>
     </section>
 
     <section id="admin" hidden>
       <div id="gate" class="panel">
-        <div class="eyebrow">Преподаватель</div>
-        <h1>Кабинет</h1>
+        <div class="eyebrow">На этом устройстве</div>
+        <h1>Локальный архив</h1>
         <p id="gate-info"></p>
         <form id="login">
           <label>Пароль<input type="password" name="password" minlength="10" required autocomplete="current-password"></label>
