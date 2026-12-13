@@ -4,46 +4,128 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>Онлайн-урок · uok1's school</title>
+  <title>uok1's school · Математика онлайн</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./lesson.js"></script>
 </head>
 <body>
+  <header>
+    <nav>
+      <a class="brand" href="#home"><span>∑</span>uok1's school</a>
+      <a href="#home">Главная</a>
+      <a href="#materials">Материалы</a>
+      <a class="cabinet" href="#admin">Кабинет</a>
+    </nav>
+  </header>
+  <noscript>Для работы сайта включите JavaScript.</noscript>
   <main>
-    <header>
-      <p class="brand">uok1's school</p>
-      <h1>Онлайн-урок</h1>
-      <p>Видеосвязь и общая доска для занятий по математике.</p>
-    </header>
+    <section id="home" hidden>
+      <div class="hero">
+        <div>
+          <div class="eyebrow">Онлайн-класс</div>
+          <h1>Математика<br>вместе<span>.</span></h1>
+          <p>Видеозвонок и общая доска для решений — по одной ссылке.</p>
+          <div class="row">
+            <a class="button white" href="#create">Создать урок <b>↗</b></a>
+            <a class="button glass" href="#join">Войти по ссылке</a>
+          </div>
+        </div>
+        <img src="./notebook.svg" alt="">
+      </div>
+      <h2>Рабочий стол</h2>
+      <div class="cards">
+        <a href="#admin"><i>▤</i><strong>Мои уроки</strong>Найти доску и звонок по ID</a>
+        <a href="https://excalidraw.com/" target="_blank" rel="noopener"><i>✎</i><strong>Открыть доску</strong>Перейти в Excalidraw</a>
+        <a href="#materials"><i>⇩</i><strong>PDF для доски</strong>Подготовить листы для решения</a>
+      </div>
+    </section>
 
-    <noscript>Для работы страницы урока включите JavaScript.</noscript>
-    <p id="error" role="alert" hidden></p>
-
-    <section id="setup" aria-labelledby="setup-title" hidden>
-      <h2 id="setup-title">Подготовить урок</h2>
-      <form id="lesson-form">
-        <p>Если нужна общая доска, <a href="https://excalidraw.com/" target="_blank" rel="noopener noreferrer">откройте Excalidraw в новой вкладке</a>, запустите совместную сессию (Live collaboration) и вставьте ссылку ниже.</p>
-        <label for="board-input">Ссылка на общую доску (необязательно)</label>
-        <input id="board-input" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://excalidraw.com/#room=…">
-        <button type="submit">Подготовить ссылку на урок</button>
+    <section id="create" class="panel" hidden>
+      <div class="eyebrow">Быстрый старт</div>
+      <h1>Новый урок</h1>
+      <p>Для совместной работы <a href="https://excalidraw.com/" target="_blank" rel="noopener">откройте Excalidraw</a>, начните онлайн-взаимодействие и вставьте ссылку на сессию.</p>
+      <form id="quick">
+        <label>Доска Excalidraw · необязательно
+          <input name="board" type="url" placeholder="https://excalidraw.com/#room=…" autocomplete="off">
+        </label>
+        <button>Создать приглашение →</button>
       </form>
-
-      <div id="invite" hidden>
-        <label for="invite-link">Ссылка для ученика</label>
-        <input id="invite-link" type="text" readonly>
-        <button type="button" id="copy-invite">Скопировать ссылку</button>
-        <p id="copy-status" role="status"></p>
-      </div>
+      <p>Чтобы сохранить урок по ID, используйте <a href="#admin">кабинет преподавателя</a>.</p>
     </section>
 
-    <section id="lesson" aria-labelledby="lesson-title" hidden>
-      <h2 id="lesson-title">Войти на урок</h2>
-      <div class="links">
-        <a id="call-link" class="button" target="_blank" rel="noopener noreferrer">Открыть видеозвонок</a>
-        <a id="board-link" class="button secondary" target="_blank" rel="noopener noreferrer" hidden>Открыть общую доску</a>
-      </div>
-      <p>Видеозвонок откроется в Jitsi Meet. Преподаватель входит первым и авторизуется; ученик подключается после него. Для показа PDF воспользуйтесь демонстрацией экрана в Jitsi.</p>
+    <section id="join" class="panel" hidden>
+      <h1>Войти на урок</h1>
+      <form id="join-form">
+        <label>Ссылка от преподавателя<input name="invitation" required type="url" placeholder="https://…/#room=…"></label>
+        <button>Открыть урок →</button>
+      </form>
     </section>
+
+    <section id="lesson" class="panel" hidden>
+      <div class="eyebrow">Онлайн-класс</div>
+      <h1>Всё для урока</h1>
+      <p>Преподаватель входит в Jitsi первым. Ученику достаточно подключиться после него.</p>
+      <div class="row">
+        <a class="button" id="call" target="_blank" rel="noopener">Видеозвонок ↗</a>
+        <a class="button pale" id="board" target="_blank" rel="noopener">Общая доска ↗</a>
+      </div>
+      <hr>
+      <label>Приглашение на урок<input id="invite" readonly></label>
+      <button class="pale" id="copy">Скопировать ссылку</button>
+      <p role="status" id="copied"></p>
+    </section>
+
+    <section id="materials" class="panel" hidden>
+      <div class="eyebrow">Материалы</div>
+      <h1>Из PDF на доску</h1>
+      <p>Программа для Linux сохранит каждую страницу как PNG и соберёт их в одну доску с закреплёнными листами. Документ обрабатывается на компьютере.</p>
+      <a class="button" href="./pdf_to_board.py" download>Скачать программу ↓</a>
+      <ol>
+        <li>В папке с программой откройте терминал. Установите зависимости, если их ещё нет: <code>sudo apt install python3 poppler-utils zenity</code></li>
+        <li>Запустите <code>python3 pdf_to_board.py</code> и выберите PDF. Рядом с ним появится папка «имя-доска».</li>
+        <li>Перетащите файл <b>.excalidraw</b> на <a href="https://excalidraw.com/" target="_blank" rel="noopener">пустую доску</a>. Импорт заменяет содержимое, поэтому сначала сохраните предыдущий урок.</li>
+        <li>Запустите онлайн-взаимодействие и сохраните ссылку в <a href="#admin">кабинете</a>. В Jitsi можно показать PDF через демонстрацию экрана.</li>
+      </ol>
+    </section>
+
+    <section id="admin" hidden>
+      <div id="gate" class="panel">
+        <div class="eyebrow">Преподаватель</div>
+        <h1>Кабинет</h1>
+        <p id="gate-info"></p>
+        <form id="login">
+          <label>Пароль<input type="password" name="password" minlength="10" required autocomplete="current-password"></label>
+          <label id="repeat">Повторите пароль<input name="repeat" type="password" autocomplete="new-password"></label>
+          <button id="unlock">Открыть</button>
+        </form>
+        <hr>
+        <label>Загрузить зашифрованную копию<input type="file" id="restore" accept=".json"></label>
+        <button class="pale" id="cancel-restore" hidden>Отменить восстановление</button>
+      </div>
+      <div id="desk" hidden>
+        <div class="row">
+          <h1>Мои уроки</h1>
+          <button class="pale" id="backup">Скачать копию</button>
+          <button class="pale" id="lock">Выйти</button>
+        </div>
+        <p>Записи хранятся только в этом браузере. Скачивайте копию после изменений. Ученику отправляйте приглашение, а не ID.</p>
+        <div class="columns">
+          <form id="editor" class="panel">
+            <h2 id="editor-title">Добавить урок</h2>
+            <label>ID урока<input name="code" required maxlength="64" placeholder="Например, Карим-1312" autocomplete="off"></label>
+            <label>Доска Excalidraw<input name="board" type="url" placeholder="https://excalidraw.com/#room=…" autocomplete="off"></label>
+            <label>Конференция Jitsi<input name="call" type="url" placeholder="Создастся автоматически" autocomplete="off"></label>
+            <div class="row"><button>Сохранить</button><button type="reset" class="pale">Очистить</button></div>
+            <p>При замене доски отправьте новое приглашение. Старые ссылки остаются действительными.</p>
+          </form>
+          <div class="panel">
+            <label>Найти по ID<input type="search" id="search" placeholder="Введите ID урока" autocomplete="off"></label>
+            <div id="records"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <p role="alert" id="error" hidden></p>
   </main>
 </body>
 </html>

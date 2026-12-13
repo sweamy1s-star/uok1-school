@@ -1,94 +1,241 @@
-// Replace this origin to use a self-hosted Jitsi Meet instance.
-const videoOrigin = "https://meet.jit.si";
-const boardOrigin = "https://excalidraw.com";
-const roomPattern = /^uok1-school-[a-f0-9]{32}$/;
-const boardPattern = /^[a-zA-Z0-9_-]+,[a-zA-Z0-9_-]+$/;
+import {openVault, snapshot} from "./vault.js";
 
-const setup = document.querySelector("#setup");
-const form = document.querySelector("#lesson-form");
-const boardInput = document.querySelector("#board-input");
-const invite = document.querySelector("#invite");
-const inviteLink = document.querySelector("#invite-link");
-const status = document.querySelector("#copy-status");
-const lesson = document.querySelector("#lesson");
-const callLink = document.querySelector("#call-link");
-const boardLink = document.querySelector("#board-link");
+const $ = id => document.getElementById(id);
+const base = new URL(location.pathname, location.origin);
+const video = "https://meet.jit.si/";
+const excalidraw = "https://excalidraw.com/#room=";
+const validRoom = room => /^[a-zA-Z0-9_-]{1,160}$/.test(room);
+const validBoard = board => !board || /^[a-zA-Z0-9_-]+,[a-zA-Z0-9_-]+$/.test(board);
+const normalize = code => code.trim().toLowerCase();
+let vault, editing, pendingRestore;
 
-function showLesson(room, board) {
-  callLink.href = new URL(room, videoOrigin).href;
-  boardLink.hidden = !board;
-  if (board) {
-    boardLink.href = new URL(`/#room=${board}`, boardOrigin).href;
-  } else {
-    boardLink.removeAttribute("href");
-  }
-  lesson.hidden = false;
+function message(text = "") {
+  $("error").textContent = text;
+  $("error").hidden = !text;
+  if (text) $("error").scrollIntoView({block: "nearest"});
 }
 
-function getBoardRoom(value) {
-  if (!value) return "";
-  let url;
+function on(id, event, task) {
+  $(id).addEventListener(event, async e => {
+    e.preventDefault();
+    message();
+    const button = e.submitter;
+    if (button) button.disabled = true;
+    try {
+      await task(e);
+    } catch (error) {
+      message(error.message);
+    } finally {
+      if (button) button.disabled = false;
+    }
+  });
+}
+
+function readLesson(form) {
+  const fields = new FormData(form);
+  const boardUrl = fields.get("board").trim();
+  const board = boardUrl.slice(excalidraw.length);
+  if (boardUrl && (!boardUrl.startsWith(excalidraw) || !board || !validBoard(board))) {
+    throw Error("Нужна ссылка на совместную сессию вида https://excalidraw.com/#room=ID,ключ.");
+  }
+  const call = fields.get("call")?.trim();
+  const room = call ? call.slice(video.length) : `uok1-school-${crypto.randomUUID().replaceAll("-", "")}`;
+  if (call && (!call.startsWith(video) || !validRoom(room))) {
+    throw Error("Укажите ссылку https://meet.jit.si/ИмяКомнаты с латиницей, цифрами, дефисом или подчёркиванием.");
+  }
+  return {room, board};
+}
+
+function invitation({room, board}) {
+  const params = new URLSearchParams({room});
+  if (board) params.set("board", board);
+  return `${base.href}#${params}`;
+}
+
+function parseInvite(hash) {
+  const params = new URLSearchParams(hash.slice(1));
+  const room = params.get("room") || "";
+  const board = params.get("board") || "";
+  if (!validRoom(room) || !validBoard(board)) throw Error("Проверьте ссылку на урок.");
+  return {room, board};
+}
+
+function route() {
+  message();
+  let page = location.hash.slice(1) || "home";
+  if (!["home", "admin", "create", "join", "materials"].includes(page)) {
+    try {
+      const record = parseInvite(location.hash);
+      page = "lesson";
+      $("call").href = video + record.room;
+      $("board").hidden = !record.board;
+      $("board").href = excalidraw + record.board;
+      $("invite").value = invitation(record);
+      $("copied").textContent = "";
+    } catch (error) {
+      page = "join";
+      message(error.message);
+    }
+  }
+  for (const section of document.querySelectorAll("main > section")) section.hidden = section.id !== page;
+  for (const link of document.querySelectorAll("nav a")) {
+    if (link.hash === `#${page}`) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  if (page === "admin") {
+    try { renderAdmin(); } catch { message("Для кабинета разрешите локальное хранилище браузера."); }
+  }
+  window.scrollTo(0, 0);
+}
+
+on("quick", "submit", () => {
+  location.href = invitation(readLesson($("quick")));
+});
+on("join-form", "submit", () => {
+  const link = new URL($("join-form").elements.invitation.value);
+  if (link.origin !== base.origin || link.pathname !== base.pathname) throw Error("Укажите ссылку с этого сайта.");
+  location.href = invitation(parseInvite(link.hash));
+});
+on("copy", "click", async () => {
   try {
-    url = new URL(value);
+    await navigator.clipboard.writeText($("invite").value);
+    $("copied").textContent = "Ссылка скопирована.";
   } catch {
-    return null;
+    $("invite").select();
+    $("copied").textContent = "Скопируйте выделенную ссылку вручную.";
   }
-  if (url.origin !== boardOrigin || url.pathname !== "/" || !url.hash.startsWith("#room=")) {
-    return null;
-  }
-  const room = url.hash.slice("#room=".length);
-  return boardPattern.test(room) ? room : null;
+});
+
+function renderAdmin() {
+  $("desk").hidden = !vault;
+  $("gate").hidden = !!vault;
+  if (vault) return renderRecords();
+  const creating = !pendingRestore && snapshot() === null;
+  $("gate-info").textContent = pendingRestore
+    ? "Введите пароль от копии. Восстановление заменит текущий список уроков."
+    : creating
+      ? "Создайте локальный кабинет. Пароль от 10 символов шифрует ссылки на этом устройстве. Восстановить забытый пароль нельзя."
+      : "Введите пароль от локального кабинета в этом браузере.";
+  $("login").reset();
+  $("repeat").hidden = !creating;
+  $("login").elements.repeat.required = creating;
+  $("login").elements.password.autocomplete = creating ? "new-password" : "current-password";
+  $("unlock").textContent = pendingRestore ? "Восстановить" : creating ? "Создать кабинет" : "Войти";
+  $("cancel-restore").hidden = !pendingRestore;
 }
 
-const params = new URLSearchParams(location.hash.slice(1));
-const invitedRoom = params.get("room") ?? "";
-const invitedBoard = params.get("board") ?? "";
-
-if (location.hash) {
-  if (roomPattern.test(invitedRoom) && (!invitedBoard || boardPattern.test(invitedBoard))) {
-    showLesson(invitedRoom, invitedBoard);
-  } else {
-    const error = document.querySelector("#error");
-    error.textContent = "Ссылка на урок недействительна. Попросите преподавателя прислать её заново.";
-    error.hidden = false;
-  }
-} else {
-  setup.hidden = false;
+function validRecord(item) {
+  return typeof item.code === "string" && item.code.trim() && item.code.length <= 64 &&
+    typeof item.room === "string" && validRoom(item.room) &&
+    typeof item.board === "string" && validBoard(item.board);
 }
 
-let draftRoom;
-boardInput.addEventListener("input", () => {
-  boardInput.setCustomValidity("");
-  invite.hidden = true;
-  lesson.hidden = true;
+on("login", "submit", async () => {
+  const form = $("login");
+  const password = form.elements.password.value;
+  const source = pendingRestore ?? snapshot();
+  if (source === null && password !== form.elements.repeat.value) throw Error("Пароли не совпадают.");
+  const opened = await openVault(password, source, validRecord);
+  if (pendingRestore && snapshot() && !confirm("Заменить текущие уроки данными из копии?")) return;
+  if (pendingRestore || source === null) await opened.save(opened.records);
+  vault = opened;
+  pendingRestore = null;
+  $("restore").value = "";
+  form.reset();
+  renderAdmin();
 });
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const board = getBoardRoom(boardInput.value.trim());
-  if (board === null) {
-    boardInput.setCustomValidity("Вставьте ссылку на совместную сессию Excalidraw (начинается с https://excalidraw.com/#room=).");
-    boardInput.reportValidity();
-    return;
+on("restore", "change", async () => {
+  const file = $("restore").files[0];
+  if (!file) return;
+  if (!file.size || file.size > 5_000_000) throw Error("Выберите непустую копию до 5 МБ.");
+  pendingRestore = await file.text();
+  renderAdmin();
+});
+on("cancel-restore", "click", () => {
+  pendingRestore = null;
+  $("restore").value = "";
+  renderAdmin();
+});
+on("backup", "click", () => {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([snapshot()], {type: "application/json"}));
+  link.download = `uok1-${new Date().toISOString().slice(0,10)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+});
+on("lock", "click", () => {
+  vault = null;
+  $("editor").reset();
+  $("invite").value = "";
+  $("call").removeAttribute("href");
+  $("board").removeAttribute("href");
+  $("search").value = "";
+  $("records").replaceChildren();
+  renderAdmin();
+});
+
+$("editor").addEventListener("reset", () => {
+  editing = null;
+  $("editor-title").textContent = "Добавить урок";
+});
+on("editor", "submit", async () => {
+  const form = $("editor");
+  const code = form.elements.code.value.trim();
+  if (!code) throw Error("Укажите ID урока.");
+  if (vault.records.some(item => item !== editing && normalize(item.code) === normalize(code))) {
+    throw Error("Этот ID занят. Выберите «Изменить» у существующей записи.");
   }
-
-  draftRoom ??= `uok1-school-${crypto.randomUUID().replaceAll("-", "")}`;
-  const url = new URL(location.pathname, location.origin);
-  const invitation = new URLSearchParams({ room: draftRoom });
-  if (board) invitation.set("board", board);
-  url.hash = invitation.toString();
-  inviteLink.value = url.href;
-  status.textContent = "";
-  invite.hidden = false;
-  showLesson(draftRoom, board);
+  const record = {code, ...readLesson(form)};
+  await vault.save([record, ...vault.records.filter(item => item !== editing)]);
+  form.reset();
+  $("search").value = "";
+  renderRecords();
 });
 
-document.querySelector("#copy-invite").addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(inviteLink.value);
-    status.textContent = "Ссылка скопирована.";
-  } catch {
-    inviteLink.select();
-    status.textContent = "Скопируйте выделенную ссылку вручную.";
+function renderRecords() {
+  const list = $("records");
+  list.replaceChildren();
+  const query = normalize($("search").value);
+  for (const item of vault.records.filter(record => normalize(record.code).includes(query))) {
+    const card = document.createElement("article");
+    const title = document.createElement("strong");
+    title.textContent = item.code;
+    const row = document.createElement("div");
+    row.className = "row";
+    const link = document.createElement("a");
+    link.className = "button";
+    link.href = invitation(item);
+    link.textContent = "Открыть урок";
+    const edit = document.createElement("button");
+    edit.className = "pale";
+    edit.textContent = "Изменить";
+    edit.onclick = () => {
+      editing = item;
+      $("editor-title").textContent = "Изменить урок";
+      const fields = $("editor").elements;
+      fields.code.value = item.code;
+      fields.board.value = item.board ? excalidraw + item.board : "";
+      fields.call.value = video + item.room;
+      fields.code.focus();
+    };
+    const remove = document.createElement("button");
+    remove.className = "delete";
+    remove.textContent = "Удалить";
+    remove.onclick = async () => {
+      if (!confirm(`Удалить «${item.code}» из кабинета? Сама доска останется доступна.`)) return;
+      try {
+        await vault.save(vault.records.filter(record => record !== item));
+        if (editing === item) $("editor").reset();
+        renderRecords();
+      } catch (error) { message(error.message); }
+    };
+    row.append(link, edit, remove);
+    card.append(title, item.board ? "Доска и конференция" : "Только конференция", row);
+    list.append(card);
   }
-});
+  if (!list.childElementCount) list.textContent = query ? "Ничего не найдено." : "Здесь появятся сохранённые уроки.";
+}
+$("search").addEventListener("input", renderRecords);
+window.addEventListener("hashchange", route);
+route();
