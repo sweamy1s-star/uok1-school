@@ -63,6 +63,8 @@ button.delete { color: #9f2943; background: #ffedf0 }
 li { margin: 16px 0 }
 code { display: block; padding: 10px; background: #f5f2fb; margin-top: 6px; border-radius: 8px; overflow-wrap: anywhere }
 #error { padding: 16px; background: #ffeef1; color: #922740; border-radius: 12px; max-width: 680px; margin: 20px auto }
+summary { color: var(--purple); font-weight: 650; cursor: pointer }
+textarea { width: 100%; min-height: 9rem; font: inherit; overflow-wrap: anywhere }
 @media(max-width:800px) {
   .columns { grid-template-columns: 1fr }
   .hero { grid-template-columns: 1.4fr 1fr }

@@ -125,9 +125,38 @@ function renderAdmin() {
 }
 
 function validRecord(item) {
-  return typeof item.code === "string" && item.code.trim() && item.code.length <= 64 &&
+  return (!item.schedule || validSchedule(item.schedule)) &&
+    typeof item.code === "string" && item.code.trim() && item.code.length <= 64 &&
     typeof item.room === "string" && validRoom(item.room) &&
     typeof item.board === "string" && validBoard(item.board);
+}
+
+function validSchedule({student, studentId, date, time}) {
+  return [student, studentId].every(value => typeof value === "string" && value.trim() &&
+    value.length <= 64 && !/[|\r\n]/.test(value)) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(date) && /^\d{2}:\d{2}$/.test(time);
+}
+
+function clearCommand() {
+  $("bot-status").textContent = "";
+  $("command").hidden = true;
+  $("command").value = "";
+}
+
+async function copyCommand(item) {
+  const {student, studentId, date, time} = item.schedule;
+  const command = `урок ${date} ${time} | ${student} | ${studentId} | ${invitation(item)}`;
+  clearCommand();
+  try {
+    await navigator.clipboard.writeText(command);
+    $("bot-status").textContent = "Команда скопирована. Отправьте её в личный диалог с ботом ВК и дождитесь подтверждения.";
+  } catch {
+    $("command").value = command;
+    $("command").hidden = false;
+    $("command").select();
+    $("bot-status").textContent = "Скопируйте команду и отправьте её в личный диалог с ботом ВК.";
+  }
+  $("bot-status").scrollIntoView({block: "nearest"});
 }
 
 on("login", "submit", async () => {
@@ -166,6 +195,7 @@ on("backup", "click", () => {
 });
 on("lock", "click", () => {
   vault = null;
+  clearCommand();
   $("editor").reset();
   $("invite").value = "";
   $("call").removeAttribute("href");
@@ -187,6 +217,15 @@ on("editor", "submit", async () => {
     throw Error("Этот ID занят. Выберите «Изменить» у существующей записи.");
   }
   const record = {code, ...readLesson(form)};
+  const fields = ["student", "studentId", "date", "time"];
+  const schedule = Object.fromEntries(fields.map(key => [key, form.elements[key].value.trim()]));
+  if (Object.values(schedule).some(Boolean)) {
+    if (!validSchedule(schedule)) {
+      $("schedule").open = true;
+      throw Error("Укажите имя, ID ученика, дату и время. Не используйте символ | в имени и ID.");
+    }
+    record.schedule = schedule;
+  }
   await vault.save([record, ...vault.records.filter(item => item !== editing)]);
   form.reset();
   $("search").value = "";
@@ -194,10 +233,12 @@ on("editor", "submit", async () => {
 });
 
 function renderRecords() {
+  clearCommand();
   const list = $("records");
   list.replaceChildren();
   const query = normalize($("search").value);
-  for (const item of vault.records.filter(record => normalize(record.code).includes(query))) {
+  for (const item of vault.records.filter(record =>
+    [record.code, record.schedule?.student, record.schedule?.studentId].some(value => value && normalize(value).includes(query)))) {
     const card = document.createElement("article");
     const title = document.createElement("strong");
     title.textContent = item.code;
@@ -217,6 +258,10 @@ function renderRecords() {
       fields.code.value = item.code;
       fields.board.value = item.board ? excalidraw + item.board : "";
       fields.call.value = video + item.room;
+      for (const key of ["student", "studentId", "date", "time"]) {
+        fields[key].value = item.schedule?.[key] ?? "";
+      }
+      $("schedule").open = !!item.schedule;
       fields.code.focus();
     };
     const remove = document.createElement("button");
@@ -231,7 +276,19 @@ function renderRecords() {
       } catch (error) { message(error.message); }
     };
     row.append(link, edit, remove);
-    card.append(title, item.board ? "Доска и конференция" : "Только конференция", row);
+    card.append(title, item.board ? "Доска и конференция" : "Только конференция");
+    if (item.schedule) {
+      const {student, studentId, date, time} = item.schedule;
+      const description = document.createElement("p");
+      description.textContent = `${student} · ID ${studentId} · ${date.split("-").reverse().join(".")} в ${time} МСК`;
+      const copy = document.createElement("button");
+      copy.className = "pale";
+      copy.textContent = "Команда для ВК";
+      copy.onclick = () => copyCommand(item);
+      card.append(description);
+      row.append(copy);
+    }
+    card.append(row);
     list.append(card);
   }
   if (!list.childElementCount) list.textContent = query ? "Ничего не найдено." : "Здесь появятся сохранённые уроки.";

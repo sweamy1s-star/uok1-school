@@ -113,6 +113,14 @@
           <form id="editor" class="panel">
             <h2 id="editor-title">Добавить урок</h2>
             <label>ID урока<input name="code" required maxlength="64" placeholder="Например, Карим-1312" autocomplete="off"></label>
+            <details id="schedule">
+              <summary>Расписание и бот ВК</summary>
+              <p>Заполните все четыре поля для уведомлений или оставьте их пустыми. Одна запись — одно занятие.</p>
+              <label>Имя ученика<input name="student" maxlength="64" autocomplete="off"></label>
+              <label>ID ученика<input name="studentId" maxlength="64" autocomplete="off"></label>
+              <label>Дата урока<input name="date" type="date"></label>
+              <label>Начало · МСК<input name="time" type="time"></label>
+            </details>
             <label>Доска Excalidraw<input name="board" type="url" placeholder="https://excalidraw.com/#room=…" autocomplete="off"></label>
             <label>Конференция Jitsi<input name="call" type="url" placeholder="Создастся автоматически" autocomplete="off"></label>
             <div class="row"><button>Сохранить</button><button type="reset" class="pale">Очистить</button></div>
@@ -121,6 +129,9 @@
           <div class="panel">
             <label>Найти по ID<input type="search" id="search" placeholder="Введите ID урока" autocomplete="off"></label>
             <div id="records"></div>
+            <p><a href="https://github.com/sweamy1s-star/uok1-school/tree/main/bot" target="_blank" rel="noopener">Подключить бота ВК ↗</a></p>
+            <p id="bot-status" role="status"></p>
+            <textarea id="command" aria-label="Команда для бота ВК" readonly hidden></textarea>
           </div>
         </div>
       </div>
